@@ -8,7 +8,7 @@ A possibly more up to date version of this document can also be [found on github
 
 ### Bookmark tile images not loading
 
-This can happen if you are not connected to the internet when the addon attempts to retrieve images. You can right click on individual bookmark tiles to reload their images or in the toolbar on the upper right find the "Reload" button and use it to bulk reload images.
+This can happen if you are not connected to the internet when the addon attempts to retrieve images. Tile icons come from the Bitwarden and twenty-icons icon services, and when neither has one the addon looks at the page itself, so a site that is new, private or behind a login may only get a text tile. You can right click on individual bookmark tiles to reload their images or in the toolbar on the upper right find the "Reload" button and use it to bulk reload images.
 
 ### Search icon favicons are all missing
 

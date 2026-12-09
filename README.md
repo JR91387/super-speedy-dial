@@ -8,7 +8,7 @@ The interface is build using [Solidjs](https://www.solidjs.com) which is an extr
 
 ## Data Collection
 
-To build tile images, this addon sends the domain of each bookmark (not the full URL) to https://icons.bitwarden.net and https://twenty-icons.com, and the search panel sends the domains of search results to https://www.google.com/s2/favicons. It also loads each bookmarked page directly to look for a preview image when neither icon service has one. These services may collect that information, so do not install this extension if you are not comfortable sharing that data.
+To build tile images, this addon sends the domain of each bookmark (not the full URL) to https://icons.bitwarden.net and https://twenty-icons.com, and the search panel sends the domains of search results to https://www.google.com/s2/favicons. It also loads each bookmarked page directly to look for a preview image when neither icon service has one. Images are saved in the browser and only requested again when you reload them. These services may collect that information, so do not install this extension if you are not comfortable sharing that data.
 
 ## Build Instructions
 

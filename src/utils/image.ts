@@ -236,10 +236,14 @@ export async function blobToImage(
   }
 }
 
+// icon services only get the domain and never our cookies
 export function retrieveBitwardenBlob(url: string): Promise<Blob | null> {
   const domain = urlToDomain(url);
   if (domain == null) return Promise.resolve(null);
-  return retrieveBlob(`https://icons.bitwarden.net/${domain}/icon.png`, "omit");
+  return retrieveBlob(
+    `https://icons.bitwarden.net/${domain}/icon.png`,
+    "omit"
+  );
 }
 
 export function retrieveTwentyIconsBlob(url: string): Promise<Blob | null> {
@@ -249,7 +253,9 @@ export function retrieveTwentyIconsBlob(url: string): Promise<Blob | null> {
 }
 
 /**
- * asks both icon services at once and keeps the larger icon, bitwarden wins a tie
+ * asks both icon services at once and keeps the larger icon, bitwarden wins
+ * a tie
+ * @returns null when neither service has an icon for the domain
  */
 export async function retrieveIconServiceImage(
   url: string
@@ -423,6 +429,7 @@ const parser = new DOMParser();
 export async function retrieveBookmarkImage(
   url: string
 ): Promise<Image | null> {
+  // icon services first, they still work when the page itself blocks us
   const icon = await retrieveIconServiceImage(url);
   if (icon != null) return icon;
 
