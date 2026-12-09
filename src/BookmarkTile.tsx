@@ -5,11 +5,12 @@ import {
   BiRegularLinkExternal,
   BiRegularMinusBack,
   BiRegularTrash,
+  BiRegularUpload,
   BiRegularWindowOpen,
   BiRegularWindows,
   BiSolidWrench,
 } from "solid-icons/bi";
-import { Component, Show, createSignal, useContext } from "solid-js";
+import { Component, Show, createSignal, onMount, useContext } from "solid-js";
 import { bookmarks } from "webextension-polyfill";
 import {
   ContextMenu,
@@ -28,7 +29,11 @@ import {
   openUrlWindow,
   run,
 } from "./utils/assorted";
-import { retrievePageScreenshotImage } from "./utils/image";
+import {
+  blobToImage,
+  retrievePageScreenshotImage,
+  scaleDown,
+} from "./utils/image";
 import { TileCard } from "./Tile";
 import { SettingsContext } from "./settings";
 import {
@@ -41,6 +46,7 @@ import CustomizeTile from "./CustomizeTile";
 interface BookmarkTileContextMenuProps {
   readonly onReloadImage: () => void;
   readonly onCaptureScreenshot: () => void;
+  readonly onCustomImage: (blob: Blob | null | undefined) => void;
 }
 
 const BookmarkTileContextMenu: Component<BookmarkTileContextMenuProps> = (
@@ -70,6 +76,15 @@ const BookmarkTileContextMenu: Component<BookmarkTileContextMenuProps> = (
   }
 
   let editNameRef: HTMLInputElement | undefined;
+
+  let customImageRef: HTMLInputElement | undefined;
+  onMount(() => {
+    const customImage = customImageRef!;
+    customImage.addEventListener("change", () => {
+      props.onCustomImage(customImage.files?.item(0));
+      customImage.value = "";
+    });
+  });
 
   return (
     <>
@@ -171,13 +186,25 @@ const BookmarkTileContextMenu: Component<BookmarkTileContextMenuProps> = (
         icon={<BiRegularImageAlt size={ctxMenuIconSize} />}
         onClick={props.onReloadImage}
       >
-        Reload Image
+        Auto Image
       </ContextMenuItem>
       <ContextMenuItem
         icon={<BiRegularCamera size={ctxMenuIconSize} />}
         onClick={props.onCaptureScreenshot}
       >
         Use Screenshot
+      </ContextMenuItem>
+      <ContextMenuItem
+        icon={<BiRegularUpload size={ctxMenuIconSize} />}
+        onClick={() => customImageRef?.click()}
+      >
+        Custom Image
+        <input
+          type="file"
+          accept="image/png, image/jpeg, image/webp, image/gif, image/svg+xml, image/x-icon"
+          ref={customImageRef}
+          onClick={(e) => e.stopPropagation()}
+        />
       </ContextMenuItem>
       <ContextMenuItem
         icon={<BiSolidWrench size={ctxMenuIconSize} />}
@@ -234,6 +261,15 @@ const BookmarkTile: Component = () => {
                   : { visual: { kind: "image", image }, customized: false }
               )
             );
+          }}
+          onCustomImage={async (blob) => {
+            const image = await blobToImage(blob);
+            if (image == null) return;
+            setVisual("loading");
+            setVisual({
+              visual: { kind: "image", image: await scaleDown(image) },
+              customized: true,
+            });
           }}
         />
       </ContextMenu>
