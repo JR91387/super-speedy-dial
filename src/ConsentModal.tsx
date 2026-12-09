@@ -22,11 +22,12 @@ const ConsentModal: Component = () => {
       </div>
       <div class="modal-separator" />
       <div class="modal-content" style={{ width: "500px" }}>
-        Unfortunatley, without the ability to send your bookmark URLs to
-        third-party APIs, which may collect that information, Super Speedy Dial
-        will not be able to generate thumbnails or retrieve favicons for your
-        bookmarks. This is a core piece of functionality, so if you would like
-        for that data to be private, please remove the extension.
+        Unfortunatley, without the ability to send the domains of your
+        bookmarks to third-party icon services (Bitwarden, twenty-icons and
+        Google), which may collect that information, Super Speedy Dial will not
+        be able to generate thumbnails or retrieve favicons for your bookmarks.
+        This is a core piece of functionality, so if you would like for that
+        data to be private, please remove the extension.
       </div>
       <div class="modal-separator" />
       <div class="modal-buttons">

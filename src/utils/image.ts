@@ -185,11 +185,12 @@ export function isRasterImageType(type: string) {
 }
 
 export async function retrieveBlob(
-  url: string | null | undefined
+  url: string | null | undefined,
+  credentials: RequestCredentials = "include"
 ): Promise<Blob | null> {
   if (url == null) return Promise.resolve(null);
   try {
-    const response = await fetch(url, { credentials: "include" });
+    const response = await fetch(url, { credentials });
     if (response.ok) return response.blob();
   } catch (e) {
     console.error(e);
@@ -235,12 +236,38 @@ export async function blobToImage(
   }
 }
 
-export function retrieveFaviconBlob(url: string): Promise<Blob | null> {
+// icon services only get the domain and never our cookies
+export function retrieveBitwardenBlob(url: string): Promise<Blob | null> {
   const domain = urlToDomain(url);
   if (domain == null) return Promise.resolve(null);
   return retrieveBlob(
-    `https://frail-turquoise-baboon.faviconkit.com/${domain}/512`
+    `https://icons.bitwarden.net/${domain}/icon.png`,
+    "omit"
   );
+}
+
+export function retrieveTwentyIconsBlob(url: string): Promise<Blob | null> {
+  const domain = urlToDomain(url);
+  if (domain == null) return Promise.resolve(null);
+  return retrieveBlob(`https://twenty-icons.com/${domain}/192`, "omit");
+}
+
+/**
+ * asks both icon services at once and keeps the larger icon, bitwarden wins
+ * a tie
+ * @returns null when neither service has an icon for the domain
+ */
+export async function retrieveIconServiceImage(
+  url: string
+): Promise<Image | null> {
+  const [bitwarden, twenty] = await Promise.all([
+    retrieveBitwardenBlob(url).then(blobToImage),
+    retrieveTwentyIconsBlob(url).then(blobToImage),
+  ]);
+  if (bitwarden == null || twenty == null) return bitwarden ?? twenty;
+  if (bitwarden.kind === "vector") return bitwarden;
+  if (twenty.kind === "vector") return twenty;
+  return largestImage([bitwarden, twenty]);
 }
 
 export async function retrieveFaviconBlobSmall(
@@ -402,12 +429,15 @@ const parser = new DOMParser();
 export async function retrieveBookmarkImage(
   url: string
 ): Promise<Image | null> {
+  // icon services first, they still work when the page itself blocks us
+  const icon = await retrieveIconServiceImage(url);
+  if (icon != null) return icon;
+
   try {
     const response = await fetch(url, { credentials: "include" });
 
     const contentType = response.headers.get("Content-Type");
-    if (!response.ok || contentType == null)
-      return blobToImage(await retrieveFaviconBlob(url));
+    if (!response.ok || contentType == null) return null;
 
     const mimeType = contentType.split(";")[0].trim();
 
@@ -417,7 +447,7 @@ export async function retrieveBookmarkImage(
     const mimeImage = await retrieveBlobFromMime(mimeType);
 
     if (!isSupportedDomParserType(mimeType)) {
-      return blobToImage(mimeImage ?? (await retrieveFaviconBlob(url)));
+      return blobToImage(mimeImage);
     }
 
     const html = parser.parseFromString(await response.text(), mimeType);
@@ -428,7 +458,6 @@ export async function retrieveBookmarkImage(
       () => retrieveIconShortcutBlob(url, html),
       () => retrieveAppleIconBlob(url, html),
       () => retrievePageBlob(url, html),
-      () => retrieveFaviconBlob(url),
       () => Promise.resolve(mimeImage),
     ]);
 
@@ -438,7 +467,7 @@ export async function retrieveBookmarkImage(
       return largestImage(images.loaded);
     }
   } catch {
-    return blobToImage(await retrieveFaviconBlob(url));
+    return null;
   }
 }
 
@@ -448,12 +477,13 @@ export async function retrieveBookmarkImages(
   const prepareResult = (arr: Array<Promise<Blob | null> | null>) =>
     arr.filter((v) => v != null).map((promise) => promise!.then(blobToImage));
 
+  const icons = [retrieveBitwardenBlob(url), retrieveTwentyIconsBlob(url)];
+
   try {
     const response = await fetch(url, { credentials: "include" });
     const contentType = response.headers.get("Content-Type");
 
-    if (!response.ok || contentType == null)
-      return prepareResult([retrieveFaviconBlob(url)]);
+    if (!response.ok || contentType == null) return prepareResult(icons);
 
     const mimeType = contentType.split(";")[0].trim();
     if (isSupportedImageType(mimeType)) return prepareResult([response.blob()]);
@@ -461,26 +491,23 @@ export async function retrieveBookmarkImages(
     const mimeImage = await retrieveBlobFromMime(mimeType);
 
     if (!isSupportedDomParserType(mimeType)) {
-      return prepareResult([
-        retrieveFaviconBlob(url),
-        Promise.resolve(mimeImage),
-      ]);
+      return prepareResult([...icons, Promise.resolve(mimeImage)]);
     }
 
     const html = parser.parseFromString(await response.text(), mimeType);
     return prepareResult([
+      ...icons,
       isSupportedImageType(mimeType) ? response.blob() : null,
       retrieveOpenGraphBlob(url, html),
       retrieveTwitterBlob(url, html),
       retrieveIconBlob(url, html),
       retrieveIconShortcutBlob(url, html),
       retrieveAppleIconBlob(url, html),
-      retrieveFaviconBlob(url),
       Promise.resolve(mimeImage),
       ...retrievePageBlobs(url, html),
     ]);
   } catch {
-    return [];
+    return prepareResult(icons);
   }
 }
 
