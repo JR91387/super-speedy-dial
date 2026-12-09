@@ -36,6 +36,7 @@ import { setShowSidebar } from "./Sidebar";
 import Search from "./Search";
 import { FolderStateContext } from "./Folder";
 import { getDb, tileImageStore } from "./utils/database";
+import { isBookmarkVisualMeta } from "./utils/visual";
 import { Bookmarks, runtime } from "webextension-polyfill";
 import { rootFolderId } from "./utils/bookmark";
 import logo from "./assets/logo.png";
@@ -271,6 +272,16 @@ const ReloadToolbarButtonItem: Component<ToolbarButtonItemProps> = (props) => {
     location.reload();
   }
 
+  async function reloadImageCacheKeepCustom() {
+    const db = await getDb();
+    for (const key of await db.keys(tileImageStore)) {
+      const visual = await db.get(tileImageStore, key);
+      if (!isBookmarkVisualMeta(visual) || !visual.customized)
+        await db.remove(tileImageStore, key);
+    }
+    location.reload();
+  }
+
   return (
     <Modal
       show={showReloadConfirm()}
@@ -283,6 +294,9 @@ const ReloadToolbarButtonItem: Component<ToolbarButtonItemProps> = (props) => {
       <div class="modal-buttons">
         <button class="delete" onClick={reloadImageCache}>
           Delete
+        </button>
+        <button style={{ width: "auto" }} onClick={reloadImageCacheKeepCustom}>
+          Keep Custom
         </button>
         <button onClick={() => setShowReloadConfim(false)}>Cancel</button>
       </div>
